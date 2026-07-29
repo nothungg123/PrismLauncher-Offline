@@ -76,13 +76,15 @@
             "inherits": [
                 "base"
             ],
+            "generator": "Ninja Multi-Config",
             "condition": {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
                 "rhs": "Windows"
             },
             "cacheVariables": {
-                "CMAKE_TOOLCHAIN_FILE": "$penv{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+                "CMAKE_TOOLCHAIN_FILE": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
+                "CMAKE_PREFIX_PATH": "C:/Qt/6.11.1/msvc2022_64"
             }
         }
     ],
