@@ -52,7 +52,6 @@
    <attribute name="toolBarBreak">
     <bool>false</bool>
    </attribute>
-   <addaction name="actionAddMicrosoft"/>
    <addaction name="actionAddOffline"/>
    <addaction name="actionRefresh"/>
    <addaction name="actionRemove"/>
@@ -82,11 +81,6 @@
    </property>
    <property name="toolTip">
     <string>Manage Skins</string>
-   </property>
-  </action>
-  <action name="actionAddMicrosoft">
-   <property name="text">
-    <string>&amp;Add Microsoft</string>
    </property>
   </action>
   <action name="actionAddOffline">

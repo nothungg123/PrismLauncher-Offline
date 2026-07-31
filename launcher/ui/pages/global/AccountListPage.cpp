@@ -84,10 +84,10 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
     updateButtonStates();
 
     // Xbox authentication won't work without a client identifier, so disable the button if it is missing
-    if (~APPLICATION->capabilities() & Application::SupportsMSA) {
-        ui->actionAddMicrosoft->setVisible(false);
-        ui->actionAddMicrosoft->setToolTip(tr("No Microsoft Authentication client ID was set."));
-    }
+    // if (~APPLICATION->capabilities() & Application::SupportsMSA) {
+    //     ui->actionAddMicrosoft->setVisible(false);
+    //     ui->actionAddMicrosoft->setToolTip(tr("No Microsoft Authentication client ID was set."));
+    // }
 }
 
 AccountListPage::~AccountListPage()
@@ -127,16 +127,16 @@ void AccountListPage::listChanged()
     updateButtonStates();
 }
 
-void AccountListPage::on_actionAddMicrosoft_triggered()
-{
-    auto account = MSALoginDialog::newAccount(this);
-    if (account) {
-        m_accounts->addAccount(account);
-        if (m_accounts->count() == 1) {
-            m_accounts->setDefaultAccount(account);
-        }
-    }
-}
+// void AccountListPage::on_actionAddMicrosoft_triggered()
+// {
+//     auto account = MSALoginDialog::newAccount(this);
+//     if (account) {
+//         m_accounts->addAccount(account);
+//         if (m_accounts->count() == 1) {
+//             m_accounts->setDefaultAccount(account);
+//         }
+//     }
+// }
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
