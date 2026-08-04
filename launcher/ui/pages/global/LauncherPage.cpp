@@ -49,6 +49,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "DesktopServices.h"
+#include "DiscordRpcClient.h"
 #include "settings/SettingsObject.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -202,6 +203,14 @@ void LauncherPage::applySettings()
         APPLICATION->updater()->setUpdateCheckInterval(ui->updateIntervalSpinBox->value() * 3600);
     }
 
+    const bool enableLauncherRpc = ui->discordLauncherRpcCheckBox->isChecked();
+    const bool enableMinecraftRpc = ui->discordMinecraftRpcCheckBox->isChecked();
+    s->set("EnableLauncherRpc", enableLauncherRpc);
+    s->set("EnableMinecraftRpc", enableMinecraftRpc);
+    APPLICATION->discordRpc()->setLauncherEnabled(enableLauncherRpc);
+    APPLICATION->discordRpc()->setMinecraftEnabled(enableMinecraftRpc);
+    APPLICATION->updateDiscordPresence();
+
     s->set("MenuBarInsteadOfToolBar", ui->preferMenuBarCheckBox->isChecked());
 
     s->set("NumberOfConcurrentTasks", ui->numberOfConcurrentTasksSpinBox->value());
@@ -264,6 +273,8 @@ void LauncherPage::loadSettings()
     }
 
     ui->preferMenuBarCheckBox->setChecked(s->get("MenuBarInsteadOfToolBar").toBool());
+    ui->discordLauncherRpcCheckBox->setChecked(s->get("EnableLauncherRpc").toBool());
+    ui->discordMinecraftRpcCheckBox->setChecked(s->get("EnableMinecraftRpc").toBool());
 
     ui->numberOfConcurrentTasksSpinBox->setValue(s->get("NumberOfConcurrentTasks").toInt());
     ui->numberOfConcurrentDownloadsSpinBox->setValue(s->get("NumberOfConcurrentDownloads").toInt());
@@ -306,6 +317,22 @@ void LauncherPage::loadSettings()
     ui->showModIncompatCheckBox->setChecked(s->get("ShowModIncompat").toBool());
     ui->modpackUpdatePromptBtn->setChecked(!s->get("SkipModpackUpdatePrompt").toBool());
     ui->downloadGameFilesBtn->setChecked(s->get("DownloadGameFilesDuringInstanceCreation").toBool());
+}
+
+void LauncherPage::on_discordLauncherRpcCheckBox_toggled(bool checked)
+{
+    auto* s = APPLICATION->settings();
+    s->set("EnableLauncherRpc", checked);
+    APPLICATION->discordRpc()->setLauncherEnabled(checked);
+    APPLICATION->updateDiscordPresence();
+}
+
+void LauncherPage::on_discordMinecraftRpcCheckBox_toggled(bool checked)
+{
+    auto* s = APPLICATION->settings();
+    s->set("EnableMinecraftRpc", checked);
+    APPLICATION->discordRpc()->setMinecraftEnabled(checked);
+    APPLICATION->updateDiscordPresence();
 }
 
 void LauncherPage::retranslate()

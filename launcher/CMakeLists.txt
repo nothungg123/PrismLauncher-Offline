@@ -796,6 +796,8 @@ SET(LAUNCHER_SOURCES
     # Application base
     Application.h
     Application.cpp
+    DiscordRpcClient.h
+    DiscordRpcClient.cpp
     DataMigrationTask.h
     DataMigrationTask.cpp
     ApplicationMessage.h

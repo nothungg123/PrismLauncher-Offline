@@ -75,6 +75,8 @@ class LauncherPage : public QWidget, public BasePage {
     void on_javaDirBrowseBtn_clicked();
     void on_skinsDirBrowseBtn_clicked();
     void on_metadataEnableBtn_clicked();
+    void on_discordLauncherRpcCheckBox_toggled(bool checked);
+    void on_discordMinecraftRpcCheckBox_toggled(bool checked);
 
    private:
     Ui::LauncherPage* ui;

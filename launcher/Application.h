@@ -37,6 +37,7 @@
 
 #pragma once
 
+#include <map>
 #include <memory>
 
 #include <QApplication>
@@ -49,6 +50,7 @@
 
 #include "QObjectPtr.h"
 
+#include "DiscordRpcClient.h"
 #include "minecraft/auth/MinecraftAccount.h"
 
 class LaunchController;
@@ -75,6 +77,7 @@ class MCEditTool;
 class ThemeManager;
 class IconTheme;
 class BaseInstance;
+class DiscordRpcClient;
 
 class LogModel;
 
@@ -118,6 +121,9 @@ class Application : public QApplication {
     bool event(QEvent* event) override;
 
     SettingsObject* settings() const { return m_settings.get(); }
+
+    DiscordRpcClient* discordRpc() const { return m_discordRpc.get(); }
+    void updateDiscordPresence();
 
     qint64 timeSinceStart() const { return m_startTime.msecsTo(QDateTime::currentDateTime()); }
 
@@ -273,7 +279,9 @@ class Application : public QApplication {
     Status m_status = Application::StartingUp;
     Capabilities m_capabilities;
     bool m_portable = false;
-
+    std::unique_ptr<DiscordRpcClient> m_discordRpc;
+    std::map<QString, QString> m_runningDiscordInstances;
+    QString m_currentDiscordInstanceName;
 #ifdef Q_OS_MACOS
     Qt::ApplicationState m_prevAppState = Qt::ApplicationInactive;
 #endif

@@ -42,6 +42,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "DiscordRpcClient.h"
 
 #include "DataMigrationTask.h"
 #include "java/JavaInstallList.h"
@@ -637,6 +638,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // Provide a fallback for migration from PolyMC
         m_settings.reset(new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "polymc.cfg", "multimc.cfg" }, this));
+        m_discordRpc.reset(new DiscordRpcClient(this));
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
@@ -753,6 +755,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Legacy settings
         m_settings->registerSetting("OnlineFixes", false);
+
+        m_settings->registerSetting("EnableLauncherRpc", true);
+        m_settings->registerSetting("EnableMinecraftRpc", true);
+        m_discordRpc->setLauncherAppId(QStringLiteral("1534009426032201739"));
+        m_discordRpc->setGameAppId(QStringLiteral("1402418491272986635"));
+        m_discordRpc->setLauncherEnabled(m_settings->get("EnableLauncherRpc").toBool());
+        m_discordRpc->setMinecraftEnabled(m_settings->get("EnableMinecraftRpc").toBool());
+        m_discordRpc->setEnabled(true);
 
         // Native library workarounds
         m_settings->registerSetting("UseNativeOpenAL", false);
@@ -1546,6 +1556,8 @@ bool Application::launch(BaseInstance* instance,
         }
         connect(controller.get(), &LaunchController::finished, this, &Application::controllerFinished);
         addRunningInstance();
+        m_runningDiscordInstances[instance->id()] = instance->name();
+        updateDiscordPresence();
         QMetaObject::invokeMethod(controller.get(), &Task::start, Qt::QueuedConnection);
         return true;
     } else if (instance->isRunning()) {
@@ -1611,6 +1623,24 @@ bool Application::updatesAreAllowed()
     return m_runningInstances == 0;
 }
 
+void Application::updateDiscordPresence()
+{
+    if (!m_discordRpc) {
+        return;
+    }
+
+    if (m_runningInstances == 0) {
+        if (settings()->get("EnableLauncherRpc").toBool()) {
+            m_discordRpc->setLauncherPresence();
+        }
+        return;
+    }
+
+    if (!m_runningDiscordInstances.empty() && settings()->get("EnableMinecraftRpc").toBool()) {
+        m_discordRpc->setGamePresence(m_runningDiscordInstances.rbegin()->second);
+    }
+}
+
 void Application::updateIsRunning(bool running)
 {
     m_updateRunning = running;
@@ -1634,7 +1664,9 @@ void Application::controllerFinished()
         }
     }
     extras.controller.reset();
+    m_runningDiscordInstances.erase(id);
     subRunningInstance();
+    updateDiscordPresence();
 
     // quit when there are no more windows.
     if (shouldExitNow()) {

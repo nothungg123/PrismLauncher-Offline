@@ -172,6 +172,35 @@
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QGroupBox" name="discordPresenceBox">
+            <property name="title">
+             <string>Discord RPC</string>
+            </property>
+            <layout class="QVBoxLayout" name="verticalLayout_3">
+             <item>
+              <widget class="QCheckBox" name="discordLauncherRpcCheckBox">
+               <property name="toolTip">
+                <string>Show Prism Launcher status in Discord.</string>
+               </property>
+               <property name="text">
+                <string>Enable Launcher RPC</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="discordMinecraftRpcCheckBox">
+               <property name="toolTip">
+                <string>Show Minecraft activity in Discord.</string>
+               </property>
+               <property name="text">
+                <string>Enable Minecraft RPC</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>
