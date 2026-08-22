@@ -89,5 +89,28 @@ jobs:
             PORT="$(echo -n ${d} | grep -o Portable || true)"
             NAME="PrismLauncher-Windows-MinGW-arm64"
             test -z "${PORT}" || NAME="${NAME}-Portable"
-            test -z "${INST}" || mv PrismLauncher-*.exe ../${NAME}-Setup-${{ env.VERSION }
-            
+            test -z "${INST}" || mv PrismLauncher-*.exe ../${NAME}-Setup-${{ env.VERSION }}.exe
+            test -n "${INST}" || zip -r -9 "../${NAME}-${{ env.VERSION }}.zip" *
+            cd ..
+          done
+      - name: Create Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.event.inputs.version }}
+          release_name: Release ${{ github.event.inputs.version }}
+          draft: false
+          prerelease: false
+      - name: Upload Release Assets
+        uses: actions/upload-artifact@v8
+        with:
+          name: release-artifacts
+          path: |
+            PrismLauncher-*.tar.gz
+            PrismLauncher-*.zip
+            PrismLauncher-*.dmg
+            PrismLauncher-*.exe
+            PrismLauncher-*.AppImage
+            PrismLauncher-*.AppImage.zsync
