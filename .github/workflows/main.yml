@@ -43,12 +43,14 @@ jobs:
           path: artifacts
 
       - name: Set version
-        run: echo "VERSION=${{ github.event.inputs.version }}" >> "$GITHUB_ENV"
+        shell: bash
+        run: |
+          echo "VERSION=${{ github.event.inputs.version }}" >> "$GITHUB_ENV"
 
       - name: Package artifacts
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
           mv PrismLauncher-source "PrismLauncher-${VERSION}"
 
@@ -75,7 +77,7 @@ jobs:
 
           for d in artifacts/PrismLauncher-*.AppImage; do
             if [ -d "$d" ]; then
-              file=$(find "$d" -maxdepth 1 -type f -name '*-x86_64.AppImage' | head -n 1)
+              file=$(find "$d" -maxdepth 1 -type f -name '*-x86_64.AppImage' -print -quit)
               if [ -n "$file" ]; then
                 mv "$file" "PrismLauncher-Linux-x86_64.AppImage"
                 break
@@ -85,7 +87,7 @@ jobs:
 
           for d in artifacts/PrismLauncher-*.AppImage.zsync; do
             if [ -d "$d" ]; then
-              file=$(find "$d" -maxdepth 1 -type f -name '*-x86_64.AppImage.zsync' | head -n 1)
+              file=$(find "$d" -maxdepth 1 -type f -name '*-x86_64.AppImage.zsync' -print -quit)
               if [ -n "$file" ]; then
                 mv "$file" "PrismLauncher-Linux-x86_64.AppImage.zsync"
                 break
@@ -95,7 +97,7 @@ jobs:
 
           for d in artifacts/PrismLauncher-*.AppImage; do
             if [ -d "$d" ]; then
-              file=$(find "$d" -maxdepth 1 -type f -name '*-aarch64.AppImage' | head -n 1)
+              file=$(find "$d" -maxdepth 1 -type f -name '*-aarch64.AppImage' -print -quit)
               if [ -n "$file" ]; then
                 mv "$file" "PrismLauncher-Linux-aarch64.AppImage"
                 break
@@ -105,7 +107,7 @@ jobs:
 
           for d in artifacts/PrismLauncher-*.AppImage.zsync; do
             if [ -d "$d" ]; then
-              file=$(find "$d" -maxdepth 1 -type f -name '*-aarch64.AppImage.zsync' | head -n 1)
+              file=$(find "$d" -maxdepth 1 -type f -name '*-aarch64.AppImage.zsync' -print -quit)
               if [ -n "$file" ]; then
                 mv "$file" "PrismLauncher-Linux-aarch64.AppImage.zsync"
                 break
@@ -129,6 +131,7 @@ jobs:
 
           for d in artifacts/PrismLauncher-Windows-MSVC*; do
             [ -d "$d" ] || continue
+
             cd "$d"
 
             LEGACY=""
@@ -148,7 +151,7 @@ jobs:
             [ -z "$PORT" ] || NAME="${NAME}-Portable"
 
             if [ -n "$INST" ]; then
-              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' | head -n 1)
+              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' -print -quit)
               [ -z "$exe" ] || mv "$exe" "../${NAME}-Setup-${VERSION}.exe"
             else
               zip -r -9 "../${NAME}-${VERSION}.zip" .
@@ -159,6 +162,7 @@ jobs:
 
           for d in artifacts/PrismLauncher-Windows-MinGW-w64*; do
             [ -d "$d" ] || continue
+
             cd "$d"
 
             INST=""
@@ -172,7 +176,7 @@ jobs:
             [ -z "$PORT" ] || NAME="${NAME}-Portable"
 
             if [ -n "$INST" ]; then
-              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' | head -n 1)
+              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' -print -quit)
               [ -z "$exe" ] || mv "$exe" "../${NAME}-Setup-${VERSION}.exe"
             else
               zip -r -9 "../${NAME}-${VERSION}.zip" .
@@ -183,6 +187,7 @@ jobs:
 
           for d in artifacts/PrismLauncher-Windows-MinGW-arm64*; do
             [ -d "$d" ] || continue
+
             cd "$d"
 
             INST=""
@@ -196,7 +201,7 @@ jobs:
             [ -z "$PORT" ] || NAME="${NAME}-Portable"
 
             if [ -n "$INST" ]; then
-              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' | head -n 1)
+              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' -print -quit)
               [ -z "$exe" ] || mv "$exe" "../${NAME}-Setup-${VERSION}.exe"
             else
               zip -r -9 "../${NAME}-${VERSION}.zip" .
@@ -207,7 +212,7 @@ jobs:
 
           mkdir -p release-assets
 
-          find . -maxdepth 1 -type f \
+          find . -type f \
             \( \
               -name '*.tar.gz' \
               -o -name '*.zip' \
@@ -216,9 +221,26 @@ jobs:
               -o -name '*.AppImage.zsync' \
               -o -name '*.exe' \
             \) \
+            ! -path './release-assets/*' \
             -exec mv {} release-assets/ \;
 
+          find release-assets -maxdepth 1 -type f -printf '%f\n' | sort
           ls -lh release-assets
+
+      - name: Verify release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          count=$(find release-assets -maxdepth 1 -type f | wc -l)
+
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No release assets were found."
+            exit 1
+          fi
+
+          echo "Found ${count} release assets."
+          find release-assets -maxdepth 1 -type f -printf '%f\n' | sort
 
       - name: Create Release
         uses: actions/create-release@v1
@@ -235,13 +257,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -e
+          set -euo pipefail
 
           for file in release-assets/*; do
-            if [ -f "$file" ]; then
-              gh release upload \
-                "${VERSION}" \
-                "$file" \
-                --clobber
-            fi
+            [ -f "$file" ] || continue
+
+            gh release upload \
+              "${VERSION}" \
+              "$file" \
+              --clobber
           done
+
+          gh release view "${VERSION}" \
+            --json assets \
+            --jq '.assets[].name'
+  
