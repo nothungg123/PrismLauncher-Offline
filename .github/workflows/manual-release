@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version tag (e.g., v1.0.0)'
+        description: "Release version tag (e.g., v1.0.0)"
         required: true
         type: string
 
@@ -16,9 +16,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
-      # Required for Azure Trusted Signing
       id-token: write
-      # Required for vcpkg binary cache
       packages: write
     with:
       build-type: Release
@@ -26,75 +24,203 @@ jobs:
     secrets: inherit
 
   create_release:
+    name: Create GitHub Release
     needs: build_release
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    outputs:
-      upload_url: ${{ steps.create_release.outputs.upload_url }}
+
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
-          submodules: "true"
-          path: "PrismLauncher-source"
+          submodules: true
+          path: PrismLauncher-source
+
       - name: Download artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
       - name: Set version
-        run: |
-          echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_ENV
-      - name: Package artifacts properly
-        run: |
-          mv ${{ github.workspace }}/PrismLauncher-source PrismLauncher-${{ env.VERSION }}
-          mv PrismLauncher-Linux-Qt6-Portable*/PrismLauncher-portable.tar.gz PrismLauncher-Linux-Qt6-Portable-${{ env.VERSION }}.tar.gz
-          mv PrismLauncher-Linux-aarch64-Qt6-Portable*/PrismLauncher-portable.tar.gz PrismLauncher-Linux-aarch64-Qt6-Portable-${{ env.VERSION }}.tar.gz
-          mv PrismLauncher-*.AppImage/PrismLauncher-*-x86_64.AppImage PrismLauncher-Linux-x86_64.AppImage
-          mv PrismLauncher-*.AppImage.zsync/PrismLauncher-*-x86_64.AppImage.zsync PrismLauncher-Linux-x86_64.AppImage.zsync
-          mv PrismLauncher-*.AppImage/PrismLauncher-*-aarch64.AppImage PrismLauncher-Linux-aarch64.AppImage
-          mv PrismLauncher-*.AppImage.zsync/PrismLauncher-*-aarch64.AppImage.zsync PrismLauncher-Linux-aarch64.AppImage.zsync
-          mv PrismLauncher-macOS*/PrismLauncher.zip PrismLauncher-macOS-${{ env.VERSION }}.zip
-          mv PrismLauncher-macOS*/PrismLauncher.dmg PrismLauncher-macOS-${{ env.VERSION }}.dmg
+        run: echo "VERSION=${{ github.event.inputs.version }}" >> "$GITHUB_ENV"
 
-          tar --exclude='.git' -czf PrismLauncher-${{ env.VERSION }}.tar.gz PrismLauncher-${{ env.VERSION }}
+      - name: Package artifacts
+        shell: bash
+        run: |
+          set -e
 
-          for d in PrismLauncher-Windows-MSVC*; do
-            cd "${d}" || continue
-            LEGACY="$(echo -n ${d} | grep -o Legacy || true)"
-            ARM64="$(echo -n ${d} | grep -o arm64 || true)"
-            INST="$(echo -n ${d} | grep -o Setup || true)"
-            PORT="$(echo -n ${d} | grep -o Portable || true)"
+          mv PrismLauncher-source "PrismLauncher-${VERSION}"
+
+          tar \
+            --exclude='.git' \
+            -czf "PrismLauncher-${VERSION}.tar.gz" \
+            "PrismLauncher-${VERSION}"
+
+          for d in artifacts/PrismLauncher-Linux-Qt6-Portable*; do
+            if [ -d "$d" ] && [ -f "$d/PrismLauncher-portable.tar.gz" ]; then
+              mv "$d/PrismLauncher-portable.tar.gz" \
+                "PrismLauncher-Linux-Qt6-Portable-${VERSION}.tar.gz"
+              break
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-Linux-aarch64-Qt6-Portable*; do
+            if [ -d "$d" ] && [ -f "$d/PrismLauncher-portable.tar.gz" ]; then
+              mv "$d/PrismLauncher-portable.tar.gz" \
+                "PrismLauncher-Linux-aarch64-Qt6-Portable-${VERSION}.tar.gz"
+              break
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-*.AppImage; do
+            if [ -d "$d" ]; then
+              file=$(find "$d" -maxdepth 1 -type f -name '*-x86_64.AppImage' | head -n 1)
+              if [ -n "$file" ]; then
+                mv "$file" "PrismLauncher-Linux-x86_64.AppImage"
+                break
+              fi
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-*.AppImage.zsync; do
+            if [ -d "$d" ]; then
+              file=$(find "$d" -maxdepth 1 -type f -name '*-x86_64.AppImage.zsync' | head -n 1)
+              if [ -n "$file" ]; then
+                mv "$file" "PrismLauncher-Linux-x86_64.AppImage.zsync"
+                break
+              fi
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-*.AppImage; do
+            if [ -d "$d" ]; then
+              file=$(find "$d" -maxdepth 1 -type f -name '*-aarch64.AppImage' | head -n 1)
+              if [ -n "$file" ]; then
+                mv "$file" "PrismLauncher-Linux-aarch64.AppImage"
+                break
+              fi
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-*.AppImage.zsync; do
+            if [ -d "$d" ]; then
+              file=$(find "$d" -maxdepth 1 -type f -name '*-aarch64.AppImage.zsync' | head -n 1)
+              if [ -n "$file" ]; then
+                mv "$file" "PrismLauncher-Linux-aarch64.AppImage.zsync"
+                break
+              fi
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-macOS*; do
+            if [ -d "$d" ] && [ -f "$d/PrismLauncher.zip" ]; then
+              mv "$d/PrismLauncher.zip" "PrismLauncher-macOS-${VERSION}.zip"
+              break
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-macOS*; do
+            if [ -d "$d" ] && [ -f "$d/PrismLauncher.dmg" ]; then
+              mv "$d/PrismLauncher.dmg" "PrismLauncher-macOS-${VERSION}.dmg"
+              break
+            fi
+          done
+
+          for d in artifacts/PrismLauncher-Windows-MSVC*; do
+            [ -d "$d" ] || continue
+            cd "$d"
+
+            LEGACY=""
+            ARM64=""
+            INST=""
+            PORT=""
+
+            echo "$d" | grep -q "Legacy" && LEGACY="Legacy" || true
+            echo "$d" | grep -q "arm64" && ARM64="arm64" || true
+            echo "$d" | grep -q "Setup" && INST="Setup" || true
+            echo "$d" | grep -q "Portable" && PORT="Portable" || true
+
             NAME="PrismLauncher-Windows-MSVC"
-            test -z "${LEGACY}" || NAME="${NAME}-Legacy"
-            test -z "${ARM64}" || NAME="${NAME}-arm64"
-            test -z "${PORT}" || NAME="${NAME}-Portable"
-            test -z "${INST}" || mv PrismLauncher-*.exe ../${NAME}-Setup-${{ env.VERSION }}.exe
-            test -n "${INST}" || zip -r -9 "../${NAME}-${{ env.VERSION }}.zip" *
-            cd ..
+
+            [ -z "$LEGACY" ] || NAME="${NAME}-Legacy"
+            [ -z "$ARM64" ] || NAME="${NAME}-arm64"
+            [ -z "$PORT" ] || NAME="${NAME}-Portable"
+
+            if [ -n "$INST" ]; then
+              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' | head -n 1)
+              [ -z "$exe" ] || mv "$exe" "../${NAME}-Setup-${VERSION}.exe"
+            else
+              zip -r -9 "../${NAME}-${VERSION}.zip" .
+            fi
+
+            cd ../
           done
 
-          for d in PrismLauncher-Windows-MinGW-w64*; do
-            cd "${d}" || continue
-            INST="$(echo -n ${d} | grep -o Setup || true)"
-            PORT="$(echo -n ${d} | grep -o Portable || true)"
+          for d in artifacts/PrismLauncher-Windows-MinGW-w64*; do
+            [ -d "$d" ] || continue
+            cd "$d"
+
+            INST=""
+            PORT=""
+
+            echo "$d" | grep -q "Setup" && INST="Setup" || true
+            echo "$d" | grep -q "Portable" && PORT="Portable" || true
+
             NAME="PrismLauncher-Windows-MinGW-w64"
-            test -z "${PORT}" || NAME="${NAME}-Portable"
-            test -z "${INST}" || mv PrismLauncher-*.exe ../${NAME}-Setup-${{ env.VERSION }}.exe
-            test -n "${INST}" || zip -r -9 "../${NAME}-${{ env.VERSION }}.zip" *
-            cd ..
+
+            [ -z "$PORT" ] || NAME="${NAME}-Portable"
+
+            if [ -n "$INST" ]; then
+              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' | head -n 1)
+              [ -z "$exe" ] || mv "$exe" "../${NAME}-Setup-${VERSION}.exe"
+            else
+              zip -r -9 "../${NAME}-${VERSION}.zip" .
+            fi
+
+            cd ../
           done
 
-          for d in PrismLauncher-Windows-MinGW-arm64*; do
-            cd "${d}" || continue
-            INST="$(echo -n ${d} | grep -o Setup || true)"
-            PORT="$(echo -n ${d} | grep -o Portable || true)"
+          for d in artifacts/PrismLauncher-Windows-MinGW-arm64*; do
+            [ -d "$d" ] || continue
+            cd "$d"
+
+            INST=""
+            PORT=""
+
+            echo "$d" | grep -q "Setup" && INST="Setup" || true
+            echo "$d" | grep -q "Portable" && PORT="Portable" || true
+
             NAME="PrismLauncher-Windows-MinGW-arm64"
-            test -z "${PORT}" || NAME="${NAME}-Portable"
-            test -z "${INST}" || mv PrismLauncher-*.exe ../${NAME}-Setup-${{ env.VERSION }}.exe
-            test -n "${INST}" || zip -r -9 "../${NAME}-${{ env.VERSION }}.zip" *
-            cd ..
+
+            [ -z "$PORT" ] || NAME="${NAME}-Portable"
+
+            if [ -n "$INST" ]; then
+              exe=$(find . -maxdepth 1 -type f -name 'PrismLauncher-*.exe' | head -n 1)
+              [ -z "$exe" ] || mv "$exe" "../${NAME}-Setup-${VERSION}.exe"
+            else
+              zip -r -9 "../${NAME}-${VERSION}.zip" .
+            fi
+
+            cd ../
           done
+
+          mkdir -p release-assets
+
+          find . -maxdepth 1 -type f \
+            \( \
+              -name '*.tar.gz' \
+              -o -name '*.zip' \
+              -o -name '*.dmg' \
+              -o -name '*.AppImage' \
+              -o -name '*.AppImage.zsync' \
+              -o -name '*.exe' \
+            \) \
+            -exec mv {} release-assets/ \;
+
+          ls -lh release-assets
+
       - name: Create Release
-        id: create_release
         uses: actions/create-release@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -103,12 +229,19 @@ jobs:
           release_name: Release ${{ github.event.inputs.version }}
           draft: false
           prerelease: false
+
       - name: Upload Release Assets
-      uses: actions/upload-release-asset@v1
-     env:
-    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  with:
-    upload_url: ${{ steps.create_release.outputs.upload_url }}
-    asset_path: ./PrismLauncher-${{ env.VERSION }}.tar.gz
-    asset_name: PrismLauncher-${{ env.VERSION }}.tar.gz
-    asset_content_type: application/gzip
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+
+          for file in release-assets/*; do
+            if [ -f "$file" ]; then
+              gh release upload \
+                "${VERSION}" \
+                "$file" \
+                --clobber
+            fi
+          done
