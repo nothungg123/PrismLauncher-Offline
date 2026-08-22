@@ -104,13 +104,11 @@ jobs:
           draft: false
           prerelease: false
       - name: Upload Release Assets
-        uses: actions/upload-artifact@v8
-        with:
-          name: release-artifacts
-          path: |
-            PrismLauncher-*.tar.gz
-            PrismLauncher-*.zip
-            PrismLauncher-*.dmg
-            PrismLauncher-*.exe
-            PrismLauncher-*.AppImage
-            PrismLauncher-*.AppImage.zsync
+      uses: actions/upload-release-asset@v1
+     env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  with:
+    upload_url: ${{ steps.create_release.outputs.upload_url }}
+    asset_path: ./PrismLauncher-${{ env.VERSION }}.tar.gz
+    asset_name: PrismLauncher-${{ env.VERSION }}.tar.gz
+    asset_content_type: application/gzip
